@@ -5,17 +5,17 @@
 requires_kernel_header = true
 
 #
-# UEFI FD Configs
+# UEFI FD Configs (0x5F400000 leaves stock XBL FD at 0x5FC00000 intact as "FD Reserved")
 #
 [uefi_fd]
-base = 0x5FC00000
+base = 0x5F400000
 size = 0x300000
 
 #
 # Android Boot Image Kernel Configs
 #
 [boot_image_kernel]
-kernel_compression = "gzip"
+kernel_compression = "none"
 append_dtb         = false
 
 #

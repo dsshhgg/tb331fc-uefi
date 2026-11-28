@@ -55,10 +55,10 @@
   gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemBoardModel|"TB331FC"
 
   #
-  # Simple Frame Buffer (1200x1920 @ 0x5C000000)
+  # Simple Frame Buffer (1200x2000 @ 0x5C000000)
   #
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1200
-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|1920
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2000
   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
 
   #
