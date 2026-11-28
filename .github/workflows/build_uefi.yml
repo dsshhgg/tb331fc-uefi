@@ -47,9 +47,10 @@ jobs:
           python3 Platforms/Lenovo/tb331fcPkg/DeviceBuild.py --setup -t "$BUILD_TYPE"
           python3 Platforms/Lenovo/tb331fcPkg/DeviceBuild.py --update -t "$BUILD_TYPE"
 
-      - name: Overlay TB331FC stock XBL DXE binaries and apply verified LUN4 quirk
+      - name: Overlay TB331FC stock XBL DXE binaries and apply verified quirks
         run: |
           cp -r overlay/Binaries/tb331fc Mu-Silicium/Binaries/
+          cp overlay/scripts/Boot-Manager.patch Mu-Silicium/Resources/MuPatches/Boot-Manager.patch
           python3 overlay/scripts/patch_hide_lun4.py Mu-Silicium
 
       - name: Build TB331FC UEFI and package uncompressed GKI v4 boot_b.img
