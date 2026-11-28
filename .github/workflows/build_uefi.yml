@@ -1,0 +1,85 @@
+name: Build TB331FC UEFI (Mu-Silicium)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "EDK2 build target"
+        required: true
+        default: "RELEASE"
+        type: choice
+        options:
+          - RELEASE
+          - DEBUG
+
+env:
+  CI_BUILD: "true"
+
+jobs:
+  build-uefi:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout TB331FC UEFI overlay
+        uses: actions/checkout@v4
+        with:
+          path: overlay
+
+      - name: Clone Project-Silicium/Mu-Silicium
+        run: |
+          git clone --depth=1 https://github.com/Project-Silicium/Mu-Silicium.git Mu-Silicium
+
+      - name: Install build dependencies
+        working-directory: Mu-Silicium
+        run: |
+          bash ./setup_env.sh -p apt
+
+      - name: Overlay Lenovo TB331FC platform and config
+        run: |
+          cp -r overlay/Platforms/Lenovo Mu-Silicium/Platforms/
+          cp overlay/Resources/Configs/tb331fc.toml Mu-Silicium/Resources/Configs/
+
+      - name: Initialize Mu-Silicium submodules (before overlaying Binaries/tb331fc)
+        working-directory: Mu-Silicium
+        run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'RELEASE' }}"
+          python3 Platforms/Lenovo/tb331fcPkg/DeviceBuild.py --setup -t "$BUILD_TYPE"
+          python3 Platforms/Lenovo/tb331fcPkg/DeviceBuild.py --update -t "$BUILD_TYPE"
+
+      - name: Overlay TB331FC stock XBL DXE binaries
+        run: |
+          cp -r overlay/Binaries/tb331fc Mu-Silicium/Binaries/
+
+      - name: Build TB331FC UEFI (stock ClockDxe)
+        working-directory: Mu-Silicium
+        run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'RELEASE' }}"
+          export CLANGPDB_AARCH64_PREFIX=aarch64-linux-gnu-
+          python3 build_uefi.py -d tb331fc -r "$BUILD_TYPE"
+          cp Mu-tb331fc.img ../uefi_boot_b.img
+          cp "Build/tb331fcPkg/${BUILD_TYPE}_CLANGPDB/FV/SILICIUM_UEFI.fd" ../SILICIUM_UEFI.fd
+
+      - name: Verify Slot B boot_b.img (Android Boot Header v4 + ARM64 BootShim)
+        run: |
+          python3 overlay/scripts/verify_boot_img.py uefi_boot_b.img
+
+      - name: Build TB331FC UEFI (patched ClockDxe variant)
+        working-directory: Mu-Silicium
+        run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'RELEASE' }}"
+          export CLANGPDB_AARCH64_PREFIX=aarch64-linux-gnu-
+          sed -i 's/PE32|ClockDxe.efi|\*/PE32|ClockDxe.patched.efi|\*/g' Binaries/tb331fc/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
+          python3 build_uefi.py -d tb331fc -r "$BUILD_TYPE"
+          cp Mu-tb331fc.img ../uefi_boot_b_patched_clock.img
+          python3 ../overlay/scripts/verify_boot_img.py ../uefi_boot_b_patched_clock.img
+
+      - name: Upload UEFI Slot B boot images
+        uses: actions/upload-artifact@v4
+        with:
+          name: tb331fc-uefi-slot-b
+          path: |
+            uefi_boot_b.img
+            uefi_boot_b_patched_clock.img
+            SILICIUM_UEFI.fd
+          compression-level: 9
