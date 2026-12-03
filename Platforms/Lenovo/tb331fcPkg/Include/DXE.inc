@@ -86,6 +86,9 @@
   INF Binaries/tb331fc/QcomPkg/Drivers/MacDxe/MacDxe.inf
   INF Binaries/tb331fc/QcomPkg/SocPkg/DivarPkg/Drivers/RNGDxe/RngDxe.inf
 
+  # Dump the in-memory UEFI debug log to \UEFILOG.TXT on ReadyToBoot
+  INF tb331fcPkg/Drivers/Tb331fcLogDumpDxe/Tb331fcLogDumpDxe.inf
+
   INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
 
   INF Binaries/tb331fc/QcomPkg/Drivers/PILDxe/PILDxe.inf

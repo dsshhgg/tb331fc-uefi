@@ -79,6 +79,11 @@
 
 [Components]
   #
+  # UEFI debug log -> \UEFILOG.TXT (see FrameBufferSerialPortLib mirror)
+  #
+  tb331fcPkg/Drivers/Tb331fcLogDumpDxe/Tb331fcLogDumpDxe.inf
+
+  #
   # ACPI Tables (Divar SM6225-AD baseline)
   #
   tapas/AcpiTables.inf
