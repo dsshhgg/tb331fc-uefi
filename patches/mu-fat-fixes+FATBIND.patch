@@ -1,0 +1,48 @@
+--- a/Mu_Basecore/FatPkg/EnhancedFatDxe/Init.c
++++ b/Mu_Basecore/FatPkg/EnhancedFatDxe/Init.c
+@@ -263,6 +263,14 @@
+   UINT8                 BlockAlignment;
+ 
+   //
++  // t6 diagnostic: one line per volume, LastBlock = blocks-1
++  // (bluetooth 255 / logfs 2047 / splash 8355 / rawdump 32767 / modem 46079 /
++  //  metadata 16383 / lenovocust 76799). Separates 'UFS read never returns'
++  // (no line at all) from 'mounted, then spin walking clusters' (line, then hang).
++  //
++  DEBUG ((DEBUG_WARN, "FATBIND: handle=%p BlockSize=%u LastBlock=%lu MediaId=%u\n", Volume->BlockIo, Volume->BlockIo->Media->BlockSize, Volume->BlockIo->Media->LastBlock, Volume->BlockIo->Media->MediaId));
++
++  //
+   // Read the FAT_BOOT_SECTOR BPB info
+   // This is the only part of FAT code that uses parent DiskIo,
+   // Others use FatDiskIo which utilizes a Cache.
+@@ -369,6 +377,15 @@
+   Volume->FatSize = SectorsPerFat * BlockSize;
+ 
+   Volume->VolumeSize       = LShiftU64 (Sectors, BlockAlignment);
++  //
++  // topaz: reject FAT volumes that claim to be larger than their partition
++  // (Xiaomi bluetooth_a/b: 64 MiB FAT inside a 1 MiB partition hangs the UFS driver).
++  //
++  if (Volume->VolumeSize > MultU64x32 (Volume->BlockIo->Media->LastBlock + 1, Volume->BlockIo->Media->BlockSize)) {
++    DEBUG ((DEBUG_ERROR, "FAT: volume size %lx exceeds partition, ignoring\n", Volume->VolumeSize));
++    return EFI_VOLUME_CORRUPTED;
++  }
++
+   Volume->RootPos          = LShiftU64 (RootLba, BlockAlignment);
+   Volume->FirstClusterPos  = LShiftU64 (FirstClusterLba, BlockAlignment);
+   Volume->MaxCluster       = (Sectors - FirstClusterLba) >> SectorsPerClusterAlignment;
+@@ -385,6 +402,14 @@
+ 
+     FatType = Volume->MaxCluster < FAT_MAX_FAT12_CLUSTER ? Fat12 : Fat16;
+     //
++    // topaz: FAT12 with 4 KiB sectors (Xiaomi logfs) hangs this driver; nothing we need is FAT12.
++    //
++    if (FatType == Fat12) {
++      DEBUG ((DEBUG_ERROR, "FAT: skipping FAT12 volume\n"));
++      return EFI_UNSUPPORTED;
++    }
++
++    //
+     // fat12 & fat16 fat-entries are 2 bytes
+     //
+     Volume->FatEntrySize = sizeof (UINT16);

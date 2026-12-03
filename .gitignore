@@ -4,3 +4,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# keep the verified boot images
+!images/*.img
+
